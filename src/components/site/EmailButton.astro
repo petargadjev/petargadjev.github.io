@@ -1,0 +1,37 @@
+---
+import { Icon } from 'astro-icon/components';
+import { profile } from '~/data/profile';
+
+// "Email me" button that keeps the address away from scrapers: the address is
+// stored reversed in two parts and only assembled when someone clicks.
+// Without JavaScript the button links to LinkedIn instead.
+const { user, domain } = profile.emailParts;
+---
+
+<a
+  href={profile.linkedin}
+  class="btn-primary"
+  data-aw-email-user={user}
+  data-aw-email-domain={domain}
+  data-aw-email-button
+  rel="nofollow"
+>
+  Email me
+  <Icon name="tabler:mail" class="w-5 h-5 ml-1 -mr-1.5 inline-block" />
+</a>
+
+<script>
+  const reverse = (s: string) => s.split('').reverse().join('');
+  function wire() {
+    document.querySelectorAll<HTMLAnchorElement>('[data-aw-email-button]').forEach((a) => {
+      if (a.dataset.awEmailWired) return;
+      a.dataset.awEmailWired = '1';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const address = `${reverse(a.dataset.awEmailUser!)}@${reverse(a.dataset.awEmailDomain!)}`;
+        window.location.href = `mailto:${address}`;
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', wire);
+</script>

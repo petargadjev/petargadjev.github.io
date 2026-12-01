@@ -7,6 +7,7 @@ import ProjectCard from '~/components/site/ProjectCard.astro';
 import BlogLatestPosts from '~/components/widgets/BlogLatestPosts.astro';
 import StructuredData from '~/components/common/StructuredData.astro';
 import Button from '~/components/ui/Button.astro';
+import EmailButton from '~/components/site/EmailButton.astro';
 import { SITE, I18N } from 'astrowind:config';
 import { profile, stats, projects, expertise } from '~/data/profile';
 import { photos, photoSrc } from '~/data/photos';
@@ -177,7 +178,7 @@ const structuredData = [
       it.
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <Button variant="primary" href={`mailto:${profile.email}`} text="Email me" icon="tabler:mail" />
+      <EmailButton />
       <Button href={profile.linkedin} target="_blank" text="LinkedIn" icon="tabler:brand-linkedin" />
     </div>
   </section>

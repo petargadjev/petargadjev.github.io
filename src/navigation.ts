@@ -48,7 +48,7 @@ export const footerData = {
     {
       title: 'Contact',
       links: [
-        { text: 'Email', href: `mailto:${profile.email}` },
+        { text: 'Email', href: getPermalink('/#contact') },
         { text: 'LinkedIn', href: profile.linkedin },
         { text: 'GitHub', href: profile.github },
       ],
@@ -58,7 +58,7 @@ export const footerData = {
   socialLinks: [
     { ariaLabel: 'LinkedIn', icon: 'tabler:brand-linkedin', href: profile.linkedin },
     { ariaLabel: 'GitHub', icon: 'tabler:brand-github', href: profile.github },
-    { ariaLabel: 'Email', icon: 'tabler:mail', href: `mailto:${profile.email}` },
+    { ariaLabel: 'Email', icon: 'tabler:mail', href: getPermalink('/#contact') },
     { ariaLabel: 'RSS', icon: 'tabler:rss', href: getAsset('/rss.xml') },
   ],
   footNote: `© ${new Date().getFullYear()} ${profile.name}. Photos, music and writing: all rights reserved. Built with <a class="underline hover:text-primary" href="https://github.com/arthelokyo/astrowind">AstroWind</a>`,

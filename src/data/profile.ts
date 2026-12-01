@@ -7,7 +7,9 @@ export const profile = {
   title: 'Software Architect',
   focus: 'Agentic AI, cloud-native, observability and data solutions',
   location: 'Sofia, Bulgaria',
-  email: 'petar.gadjev@gmail.com',
+  // Stored reversed and split so the address never appears as plain text in
+  // the repository or the built HTML; EmailButton.astro rebuilds it on click.
+  emailParts: { user: 'vejdag.ratep', domain: 'moc.liamg' },
   linkedin: 'https://www.linkedin.com/in/petargadzhev',
   github: 'https://github.com/petargadjev',
   cv: '/petar-gadzhev-cv.pdf',
