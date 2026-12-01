@@ -61,5 +61,5 @@ export const footerData = {
     { ariaLabel: 'Email', icon: 'tabler:mail', href: `mailto:${profile.email}` },
     { ariaLabel: 'RSS', icon: 'tabler:rss', href: getAsset('/rss.xml') },
   ],
-  footNote: `© ${new Date().getFullYear()} ${profile.name} · Photos © ${profile.name} · Built with <a class="underline hover:text-primary" href="https://github.com/arthelokyo/astrowind">AstroWind</a>`,
+  footNote: `© ${new Date().getFullYear()} ${profile.name}. Photos, music and writing: all rights reserved. Built with <a class="underline hover:text-primary" href="https://github.com/arthelokyo/astrowind">AstroWind</a>`,
 };

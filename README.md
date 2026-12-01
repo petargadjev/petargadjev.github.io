@@ -52,3 +52,7 @@ The site has four colour themes, one per season, each taken from one of the phot
 Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages. Pull requests run checks only (`.github/workflows/actions.yaml`).
 
 One-time setup: in the repository go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+
+## License
+
+Code is MIT-licensed (based on AstroWind). Photos, the CV and the written content are © Petar Gadzhev, all rights reserved. See [LICENSE.md](LICENSE.md).
