@@ -1,0 +1,159 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import { photoSrc, type Photo } from '~/data/photos';
+
+// Masonry-style gallery (CSS columns keep each photo's own aspect ratio) with
+// a lightweight lightbox on the native <dialog>: keyboard arrows, swipe on
+// touch screens, Escape or backdrop click to close. Thumbnails are responsive
+// WebP; the lightbox loads a 2048 px WebP only when a photo is opened.
+
+export interface Props {
+  photos: Photo[];
+  id: string;
+}
+
+const { photos, id } = Astro.props;
+
+const items = await Promise.all(
+  photos.map(async (photo) => {
+    const src = photoSrc(photo.file);
+    const full = await getImage({ src, width: Math.min(2048, src.width), format: 'webp', quality: 82 });
+    return { ...photo, src, full: full.src };
+  })
+);
+---
+
+<aw-photo-gallery id={id} class="block">
+  <ul class="columns-1 sm:columns-2 lg:columns-3 gap-4 [&>li]:mb-4 list-none">
+    {
+      items.map((item, index) => (
+        <li class="break-inside-avoid">
+          <button
+            type="button"
+            class="group block w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+            data-index={index}
+            data-full={item.full}
+            data-caption={item.title ?? item.alt}
+            aria-label={`Open photo: ${item.alt}`}
+          >
+            <Image
+              src={item.src}
+              alt={item.alt}
+              widths={[400, 640, 960]}
+              sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 400px"
+              format="webp"
+              quality={72}
+              class="h-auto w-full transition duration-500 group-hover:scale-[1.03]"
+            />
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+
+  <dialog
+    class="m-0 h-full max-h-none w-full max-w-none bg-black/95 p-0 text-white backdrop:bg-black/80 open:flex open:flex-col"
+    aria-label="Photo viewer"
+  >
+    <div class="flex items-center justify-between p-3 text-sm text-white/80">
+      <span data-counter></span>
+      <button
+        type="button"
+        data-close
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+        aria-label="Close"
+      >
+        <Icon name="tabler:x" class="h-5 w-5" />
+      </button>
+    </div>
+    <div class="relative flex flex-1 items-center justify-center overflow-hidden px-2" data-stage>
+      <button
+        type="button"
+        data-prev
+        class="absolute left-2 z-10 hidden sm:inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+        aria-label="Previous photo"
+      >
+        <Icon name="tabler:chevron-left" class="h-6 w-6" />
+      </button>
+      <img data-img class="max-h-full max-w-full object-contain select-none" alt="" />
+      <button
+        type="button"
+        data-next
+        class="absolute right-2 z-10 hidden sm:inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+        aria-label="Next photo"
+      >
+        <Icon name="tabler:chevron-right" class="h-6 w-6" />
+      </button>
+    </div>
+    <p data-caption class="p-4 text-center text-sm text-white/85"></p>
+  </dialog>
+</aw-photo-gallery>
+
+<script>
+  class AwPhotoGallery extends HTMLElement {
+    connectedCallback() {
+      const dialog = this.querySelector('dialog')!;
+      const img = dialog.querySelector<HTMLImageElement>('[data-img]')!;
+      const caption = dialog.querySelector<HTMLElement>('[data-caption]')!;
+      const counter = dialog.querySelector<HTMLElement>('[data-counter]')!;
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>('button[data-full]')];
+      let current = 0;
+
+      const show = (i: number) => {
+        current = (i + buttons.length) % buttons.length;
+        const b = buttons[current];
+        img.src = b.dataset.full!;
+        img.alt = b.querySelector('img')?.alt ?? '';
+        caption.textContent = b.dataset.caption ?? '';
+        counter.textContent = `${current + 1} / ${buttons.length}`;
+        // Warm up the neighbours so arrow navigation feels instant.
+        [current + 1, current - 1].forEach((n) => {
+          const nb = buttons[(n + buttons.length) % buttons.length];
+          new Image().src = nb.dataset.full!;
+        });
+      };
+
+      buttons.forEach((b, i) =>
+        b.addEventListener('click', () => {
+          show(i);
+          dialog.showModal();
+          document.body.classList.add('overflow-hidden');
+        })
+      );
+      dialog.addEventListener('close', () => document.body.classList.remove('overflow-hidden'));
+      dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+      dialog.querySelector('[data-prev]')?.addEventListener('click', () => show(current - 1));
+      dialog.querySelector('[data-next]')?.addEventListener('click', () => show(current + 1));
+      dialog.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') show(current - 1);
+        if (e.key === 'ArrowRight') show(current + 1);
+      });
+      dialog.querySelector('[data-stage]')?.addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) dialog.close();
+      });
+
+      // Swipe left/right on touch screens.
+      let startX = 0;
+      let startY = 0;
+      dialog.addEventListener(
+        'touchstart',
+        (e) => {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+      dialog.addEventListener(
+        'touchend',
+        (e) => {
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
+        },
+        { passive: true }
+      );
+    }
+  }
+  if (!customElements.get('aw-photo-gallery')) customElements.define('aw-photo-gallery', AwPhotoGallery);
+</script>

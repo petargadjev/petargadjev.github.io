@@ -1,0 +1,185 @@
+---
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import Layout from '~/layouts/PageLayout.astro';
+import SeasonHero from '~/components/site/SeasonHero.astro';
+import ProjectCard from '~/components/site/ProjectCard.astro';
+import BlogLatestPosts from '~/components/widgets/BlogLatestPosts.astro';
+import StructuredData from '~/components/common/StructuredData.astro';
+import Button from '~/components/ui/Button.astro';
+import EmailButton from '~/components/site/EmailButton.astro';
+import { SITE, I18N } from 'astrowind:config';
+import { profile, stats, projects, expertise } from '~/data/profile';
+import { photos, photoSrc } from '~/data/photos';
+import { findLatestPosts } from '~/utils/blog';
+import { getPermalink } from '~/utils/permalinks';
+import portrait from '~/assets/images/petar.jpg';
+
+const metadata = {
+  title: `${profile.name} · ${profile.title}`,
+  ignoreTitleTemplate: true,
+};
+
+const hasPosts = (await findLatestPosts({ count: 1 })).length > 0;
+const photoStrip = ['dsc02837', 'dsc03993', 'dsc04541', 'dsc04752', 'full-moon-harbour', 'dsc04352'].map((file) =>
+  photos.find((p) => p.file === file)!
+);
+
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE?.site}/#website`,
+    name: SITE?.name,
+    url: SITE?.site,
+    inLanguage: I18N?.language,
+    publisher: { '@id': `${SITE?.site}/#person` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${SITE?.site}/#person`,
+    name: profile.name,
+    jobTitle: profile.title,
+    url: SITE?.site,
+    image: new URL(portrait.src, SITE?.site).toString(),
+    address: { '@type': 'PostalAddress', addressLocality: 'Sofia', addressCountry: 'BG' },
+    knowsAbout: expertise.map((e) => e.title),
+    knowsLanguage: profile.languages.map((l) => l.name),
+    sameAs: [profile.linkedin, profile.github],
+  },
+];
+---
+
+<Layout metadata={metadata}>
+  <StructuredData slot="head" schema={structuredData} />
+
+  <SeasonHero />
+
+  <!-- About -->
+  <section class="mx-auto max-w-5xl px-4 md:px-6 py-16 md:py-24">
+    <p class="text-sm font-bold uppercase tracking-widest text-primary">About</p>
+    <h2 class="mt-2 text-3xl md:text-4xl font-bold tracking-tighter font-heading text-heading text-balance">
+      Architecture that ships, from multi-agent AI to cloud-native platforms.
+    </h2>
+    <div class="mt-6 grid gap-6 md:grid-cols-2 text-lg text-muted">
+      <p>{profile.summary}</p>
+      <p>{profile.intro}</p>
+    </div>
+    <dl class="mt-12 grid grid-cols-2 md:grid-cols-4 gap-6">
+      {
+        stats.map((s) => (
+          <div class="rounded-2xl bg-soft p-5">
+            <dt class="text-sm text-muted">{s.title}</dt>
+            <dd class="mt-1 text-4xl font-bold font-heading text-primary">{s.amount}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <!-- Projects -->
+  <section class="bg-soft">
+    <div class="mx-auto max-w-7xl px-4 md:px-6 py-16 md:py-24">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+        <div>
+          <p class="text-sm font-bold uppercase tracking-widest text-primary">Projects</p>
+          <h2 class="mt-2 text-3xl md:text-4xl font-bold tracking-tighter font-heading text-heading">
+            Products I have architected and built
+          </h2>
+        </div>
+        <Button variant="link" href={getPermalink('/projects')} text="All project details »" />
+      </div>
+      <div class="grid gap-6 md:grid-cols-2">
+        {projects.map((project) => <ProjectCard project={project} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Expertise -->
+  <section class="mx-auto max-w-7xl px-4 md:px-6 py-16 md:py-24">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+      <div>
+        <p class="text-sm font-bold uppercase tracking-widest text-primary">Expertise</p>
+        <h2 class="mt-2 text-3xl md:text-4xl font-bold tracking-tighter font-heading text-heading">Where I can help</h2>
+      </div>
+      <Button variant="link" href={getPermalink('/expertise')} text="Skills and technologies »" />
+    </div>
+    <ul class="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        expertise.map((e) => (
+          <li class="flex gap-4">
+            <Icon name={e.icon} class="h-8 w-8 shrink-0 text-primary" />
+            <div>
+              <h3 class="font-bold text-heading">{e.title}</h3>
+              <p class="mt-1 text-muted">{e.description}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Blog -->
+  {
+    hasPosts && (
+      <BlogLatestPosts
+        title="Writing on software architecture"
+        information="Notes from designing agentic, cloud-native and data-heavy systems in production."
+        count={3}
+      />
+    )
+  }
+
+  <!-- Beyond work -->
+  <section class="bg-soft">
+    <div class="mx-auto max-w-7xl px-4 md:px-6 py-16 md:py-24">
+      <p class="text-sm font-bold uppercase tracking-widest text-primary">Beyond work</p>
+      <h2 class="mt-2 text-3xl md:text-4xl font-bold tracking-tighter font-heading text-heading">
+        Photography and music
+      </h2>
+      <p class="mt-4 max-w-2xl text-lg text-muted">
+        A camera in my bag on every trip, from Balkan villages to the Mediterranean coast. The colours of this site
+        change with the seasons, and each season borrows its palette from one of my photos.
+      </p>
+      <ul class="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {
+          photoStrip.map((p) => (
+            <li>
+              <a href={getPermalink('/photography')} class="group block overflow-hidden rounded-xl">
+                <Image
+                  src={photoSrc(p.file)}
+                  alt={p.alt}
+                  widths={[320, 480]}
+                  sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 16vw"
+                  width={480}
+                  height={480}
+                  format="webp"
+                  quality={70}
+                  class="aspect-square w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button variant="primary" href={getPermalink('/photography')} text="Open the gallery" icon="tabler:camera" />
+        <Button href={getPermalink('/music')} text="Listen to my music" icon="tabler:music" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="mx-auto max-w-4xl px-4 md:px-6 py-16 md:py-24 text-center">
+    <h2 class="text-3xl md:text-4xl font-bold tracking-tighter font-heading text-heading">Let’s talk architecture</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-lg text-muted">
+      Designing an agentic platform, moving to cloud-native or making production observable? I am happy to hear about
+      it.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <EmailButton />
+      <Button href={profile.linkedin} target="_blank" text="LinkedIn" icon="tabler:brand-linkedin" />
+    </div>
+  </section>
+</Layout>

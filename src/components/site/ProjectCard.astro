@@ -1,0 +1,59 @@
+---
+import { Icon } from 'astro-icon/components';
+import Tags from './Tags.astro';
+import type { Project } from '~/data/profile';
+
+export interface Props {
+  project: Project;
+  detailed?: boolean;
+}
+const { project, detailed = false } = Astro.props;
+---
+
+<article
+  id={project.slug}
+  class="scroll-mt-24 flex h-full flex-col rounded-2xl border border-gray-200 dark:border-slate-800 bg-page p-6 md:p-8 shadow-sm transition hover:shadow-lg hover:-translate-y-0.5"
+>
+  <div class="flex items-start gap-4">
+    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <Icon name={project.icon} class="h-7 w-7" />
+    </span>
+    <div>
+      <h3 class="text-xl md:text-2xl font-bold font-heading text-heading">{project.name}</h3>
+      <p class="text-sm text-muted">{project.context}</p>
+    </div>
+  </div>
+  <p class="mt-4 font-medium text-heading">{project.tagline}</p>
+  <p class="mt-2 text-muted">{project.problem}</p>
+  {
+    detailed && (
+      <>
+        <h4 class="mt-6 text-sm font-bold uppercase tracking-wider text-primary">My role</h4>
+        <p class="mt-1">{project.role}</p>
+        <h4 class="mt-6 text-sm font-bold uppercase tracking-wider text-primary">Highlights</h4>
+        <ul class="mt-2 space-y-2">
+          {project.highlights.map((h) => (
+            <li class="flex gap-2">
+              <Icon name="tabler:point-filled" class="mt-1 h-4 w-4 shrink-0 text-primary" />
+              <span>{h}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+  <div class="mt-6">
+    <Tags items={project.stack} />
+  </div>
+  <div class="mt-auto pt-6">
+    <a
+      href={project.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+    >
+      {project.urlLabel}
+      <Icon name="tabler:arrow-up-right" class="h-4 w-4" />
+    </a>
+  </div>
+</article>

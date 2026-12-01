@@ -1,0 +1,117 @@
+---
+// Font family is provided by Astro's native Fonts API (see `fonts` in
+// astro.config.ts and <Font /> in Layout.astro), exposed as `--font-inter`.
+//
+// Seasonal themes: <html data-season="spring|summer|autumn|winter"> is set
+// before first paint by ApplySeason.astro. Each season overrides the primary,
+// secondary and accent colours plus a faint page tint, separately for light
+// and dark mode. The palettes are taken from the hero photo of each season.
+---
+
+<style is:inline>
+  :root {
+    --aw-font-sans: var(--font-inter);
+    --aw-font-serif: var(--font-inter);
+    --aw-font-heading: var(--font-inter);
+
+    --aw-color-primary: rgb(13 116 144);
+    --aw-color-secondary: rgb(14 94 120);
+    --aw-color-accent: rgb(217 119 6);
+
+    --aw-color-text-heading: rgb(15 18 22);
+    --aw-color-text-default: rgb(28 32 38);
+    --aw-color-text-muted: rgb(28 32 38 / 68%);
+    --aw-color-bg-page: rgb(255 255 255);
+    --aw-color-bg-soft: rgb(246 248 250);
+
+    --aw-color-bg-page-dark: rgb(10 12 14);
+
+    ::selection {
+      background-color: color-mix(in srgb, var(--aw-color-primary) 25%, white);
+    }
+  }
+
+  .dark {
+    --aw-color-text-heading: rgb(247 248 248);
+    --aw-color-text-default: rgb(226 232 240);
+    --aw-color-text-muted: rgb(226 232 240 / 68%);
+    --aw-color-bg-page: rgb(10 12 14);
+    --aw-color-bg-soft: rgb(20 23 27);
+
+    ::selection {
+      background-color: color-mix(in srgb, var(--aw-color-primary) 45%, black);
+      color: snow;
+    }
+  }
+
+  /* Spring: magnolia pink and fresh green */
+  [data-season='spring'] {
+    --aw-color-primary: rgb(190 24 93);
+    --aw-color-secondary: rgb(157 23 77);
+    --aw-color-accent: rgb(22 163 74);
+    --aw-color-bg-soft: rgb(253 244 248);
+  }
+  [data-season='spring'].dark {
+    --aw-color-primary: rgb(236 72 153);
+    --aw-color-secondary: rgb(219 39 119);
+    --aw-color-accent: rgb(74 222 128);
+    --aw-color-bg-page: rgb(14 10 13);
+    --aw-color-bg-soft: rgb(28 19 25);
+  }
+
+  /* Summer: turquoise sea and warm sand */
+  [data-season='summer'] {
+    --aw-color-primary: rgb(8 125 150);
+    --aw-color-secondary: rgb(14 98 120);
+    --aw-color-accent: rgb(217 119 6);
+    --aw-color-bg-soft: rgb(240 250 252);
+  }
+  [data-season='summer'].dark {
+    --aw-color-primary: rgb(34 200 225);
+    --aw-color-secondary: rgb(6 170 200);
+    --aw-color-accent: rgb(251 191 36);
+    --aw-color-bg-page: rgb(8 13 16);
+    --aw-color-bg-soft: rgb(15 27 32);
+  }
+
+  /* Autumn: golden grass and rust leaves */
+  [data-season='autumn'] {
+    --aw-color-primary: rgb(180 72 14);
+    --aw-color-secondary: rgb(146 58 12);
+    --aw-color-accent: rgb(161 120 7);
+    --aw-color-bg-soft: rgb(252 247 238);
+  }
+  [data-season='autumn'].dark {
+    --aw-color-primary: rgb(251 146 60);
+    --aw-color-secondary: rgb(234 118 32);
+    --aw-color-accent: rgb(250 204 21);
+    --aw-color-bg-page: rgb(15 12 9);
+    --aw-color-bg-soft: rgb(29 23 16);
+  }
+
+  /* Winter: snow, ice blue and slate */
+  [data-season='winter'] {
+    --aw-color-primary: rgb(37 89 160);
+    --aw-color-secondary: rgb(30 64 120);
+    --aw-color-accent: rgb(14 165 233);
+    --aw-color-bg-soft: rgb(242 246 251);
+  }
+  [data-season='winter'].dark {
+    --aw-color-primary: rgb(125 175 245);
+    --aw-color-secondary: rgb(96 150 230);
+    --aw-color-accent: rgb(125 211 252);
+    --aw-color-bg-page: rgb(9 12 17);
+    --aw-color-bg-soft: rgb(18 24 34);
+  }
+
+  /* Show only the element that matches the active season. */
+  [data-season-only] {
+    display: none;
+  }
+  [data-season='spring'] [data-season-only='spring'],
+  [data-season='summer'] [data-season-only='summer'],
+  [data-season='autumn'] [data-season-only='autumn'],
+  [data-season='winter'] [data-season-only='winter'] {
+    display: revert;
+  }
+</style>
