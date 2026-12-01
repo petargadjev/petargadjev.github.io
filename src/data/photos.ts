@@ -78,6 +78,7 @@ export const photos: Photo[] = [
   { file: 'dsc04699', season: 'autumn', alt: 'Vintage off-road car parked under autumn trees' },
 
   // Winter
+  { file: 'dsc04761', season: 'winter', alt: 'Snow-covered meadow and forest under a grey winter sky' },
   { file: 'dsc04752', season: 'winter', alt: 'Snow-laden branches forming arches in a white forest' },
   { file: 'dsc04713', season: 'winter', alt: 'Graffiti-covered utility box in a snowy park' },
   { file: 'dsc04724', season: 'winter', alt: 'Ducks and coots swimming in an icy pond' },
@@ -89,7 +90,7 @@ export const seasonHero: Record<Season, string> = {
   spring: 'dsc02673',
   summer: 'dsc03389',
   autumn: 'dsc04396',
-  winter: 'dsc04752',
+  winter: 'dsc04761',
 };
 
 const files = import.meta.glob<{ default: ImageMetadata }>('~/assets/photos/*.jpg', { eager: true });
