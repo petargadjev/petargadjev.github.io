@@ -1,0 +1,77 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '~/layouts/PageLayout.astro';
+import PageHeader from '~/components/site/PageHeader.astro';
+import Tags from '~/components/site/Tags.astro';
+import Button from '~/components/ui/Button.astro';
+import { experience, profile } from '~/data/profile';
+
+const metadata = {
+  title: 'Experience',
+  description:
+    'Work experience of Petar Gadzhev: software architect at Predikt AI and valantic, previously Westum, EPAM, TechHuddle and Paysafe.',
+};
+---
+
+<Layout metadata={metadata}>
+  <PageHeader
+    tagline="Experience"
+    title="20+ years, from engineer to architect"
+    subtitle="Payments, retail e-commerce, logistics and AI: what I owned and delivered at each step."
+  >
+    <div class="mt-8 flex justify-center">
+      <Button variant="primary" href={profile.cv} target="_blank" text="Download the CV (PDF)" icon="tabler:download" />
+    </div>
+  </PageHeader>
+
+  <section class="mx-auto max-w-4xl px-4 md:px-6 py-12 md:py-16">
+    <ol class="relative border-l-2 border-primary/30 ml-3 space-y-14">
+      {
+        experience.map((job) => (
+          <li class="pl-8 md:pl-10">
+            <span class="absolute -left-[11px] mt-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary ring-4 ring-[var(--aw-color-bg-page)]">
+              <Icon name="tabler:briefcase" class="h-3 w-3 text-on-primary" />
+            </span>
+            <p class="text-sm font-semibold text-primary">{job.period}</p>
+            <h2 class="mt-1 text-2xl font-bold font-heading text-heading">{job.role}</h2>
+            <p class="text-lg font-medium">
+              {job.url ? (
+                <a href={job.url} target="_blank" rel="noopener noreferrer" class="hover:text-primary hover:underline">
+                  {job.company}
+                </a>
+              ) : (
+                job.company
+              )}
+            </p>
+            <p class="mt-2 text-muted italic">{job.description}</p>
+
+            {job.responsibilities && (
+              <>
+                <h3 class="mt-6 text-sm font-bold uppercase tracking-wider text-primary">Role and responsibilities</h3>
+                <ul class="mt-2 space-y-1.5 list-disc pl-5 marker:text-primary">
+                  {job.responsibilities.map((r) => (
+                    <li>{r}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <h3 class="mt-6 text-sm font-bold uppercase tracking-wider text-primary">Key achievements</h3>
+            <ul class="mt-2 space-y-3">
+              {job.achievements.map((a) => (
+                <li>
+                  <span class="font-semibold text-heading">{a.title}.</span> <span>{a.text}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div class="mt-6 space-y-3">
+              <Tags items={job.stack} />
+              <Tags items={job.tags} variant="outline" />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</Layout>

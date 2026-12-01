@@ -1,0 +1,135 @@
+---
+import { Icon } from 'astro-icon/components';
+import { seasons } from '~/data/photos';
+
+export interface Props {
+  class?: string;
+  iconClass?: string;
+}
+
+const {
+  class:
+    className = 'text-muted dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5 inline-flex items-center',
+  iconClass = 'w-6 h-6',
+} = Astro.props;
+---
+
+<aw-season-toggle class="relative inline-block">
+  <button
+    type="button"
+    class={className}
+    aria-haspopup="true"
+    aria-expanded="false"
+    aria-label="Choose a seasonal theme"
+    title="Seasonal theme"
+    data-aw-season-button
+  >
+    {
+      seasons.map((s) => (
+        <span data-season-only={s.id}>
+          <Icon name={s.icon} class={iconClass} />
+        </span>
+      ))
+    }
+  </button>
+  <ul
+    class="hidden absolute right-0 bottom-full lg:bottom-auto lg:top-full mb-2 lg:mb-0 lg:mt-2 z-50 min-w-[190px] rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1 shadow-xl text-sm"
+    role="menu"
+    data-aw-season-menu
+  >
+    {
+      seasons.map((s) => (
+        <li role="none">
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked="false"
+            class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-slate-800 aria-checked:text-primary aria-checked:font-semibold"
+            data-aw-season-option={s.id}
+          >
+            <Icon name={s.icon} class="h-4 w-4" />
+            {s.name}
+          </button>
+        </li>
+      ))
+    }
+    <li role="none" class="mt-1 border-t border-gray-200 dark:border-slate-700 pt-1">
+      <button
+        type="button"
+        role="menuitemradio"
+        aria-checked="false"
+        class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-slate-800 aria-checked:text-primary aria-checked:font-semibold"
+        data-aw-season-option="auto"
+      >
+        <Icon name="tabler:calendar" class="h-4 w-4" />
+        Follow the calendar
+      </button>
+    </li>
+  </ul>
+</aw-season-toggle>
+
+<script>
+  type SeasonApi = { resolve: () => string; apply: () => void };
+
+  class AwSeasonToggle extends HTMLElement {
+    private onDocClick = (e: MouseEvent) => {
+      if (!this.contains(e.target as Node)) this.close();
+    };
+    private onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') this.close();
+    };
+
+    connectedCallback() {
+      const button = this.querySelector<HTMLButtonElement>('[data-aw-season-button]');
+      button?.addEventListener('click', () => (this.isOpen() ? this.close() : this.open()));
+      this.querySelectorAll<HTMLButtonElement>('[data-aw-season-option]').forEach((opt) =>
+        opt.addEventListener('click', () => {
+          const value = opt.dataset.awSeasonOption!;
+          try {
+            if (value === 'auto') localStorage.removeItem('season');
+            else localStorage.setItem('season', value);
+          } catch {
+            /* storage blocked: apply for this page only */
+            if (value !== 'auto') document.documentElement.dataset.season = value;
+          }
+          (window as unknown as { __awSeason?: SeasonApi }).__awSeason?.apply();
+          document.dispatchEvent(new CustomEvent('aw:season-change'));
+          this.close();
+        })
+      );
+      document.addEventListener('click', this.onDocClick);
+      document.addEventListener('keydown', this.onKey);
+    }
+
+    disconnectedCallback() {
+      document.removeEventListener('click', this.onDocClick);
+      document.removeEventListener('keydown', this.onKey);
+    }
+
+    private menu() {
+      return this.querySelector<HTMLElement>('[data-aw-season-menu]');
+    }
+    private isOpen() {
+      return !this.menu()?.classList.contains('hidden');
+    }
+    private open() {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem('season');
+      } catch {
+        /* ignore */
+      }
+      this.querySelectorAll<HTMLElement>('[data-aw-season-option]').forEach((opt) =>
+        opt.setAttribute('aria-checked', String((stored ?? 'auto') === opt.dataset.awSeasonOption))
+      );
+      this.menu()?.classList.remove('hidden');
+      this.querySelector('[data-aw-season-button]')?.setAttribute('aria-expanded', 'true');
+    }
+    private close() {
+      this.menu()?.classList.add('hidden');
+      this.querySelector('[data-aw-season-button]')?.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  if (!customElements.get('aw-season-toggle')) customElements.define('aw-season-toggle', AwSeasonToggle);
+</script>

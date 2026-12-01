@@ -1,0 +1,31 @@
+<script is:inline>
+  // Sets <html data-season> before first paint so the seasonal palette never
+  // flashes. A visitor's explicit choice (localStorage.season) wins; otherwise
+  // the season follows today's date (meteorological seasons, northern hemisphere).
+  // Re-applied after every client-side navigation (<ClientRouter />).
+  (function () {
+    const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+    function seasonFromDate(date) {
+      const m = date.getMonth(); // 0 = January
+      if (m >= 2 && m <= 4) return 'spring';
+      if (m >= 5 && m <= 7) return 'summer';
+      if (m >= 8 && m <= 10) return 'autumn';
+      return 'winter';
+    }
+    function resolveSeason() {
+      let stored = null;
+      try {
+        stored = localStorage.getItem('season');
+      } catch {
+        /* storage blocked */
+      }
+      return SEASONS.indexOf(stored) >= 0 ? stored : seasonFromDate(new Date());
+    }
+    function applySeason() {
+      document.documentElement.dataset.season = resolveSeason();
+    }
+    window.__awSeason = { resolve: resolveSeason, apply: applySeason, fromDate: seasonFromDate };
+    applySeason();
+    document.addEventListener('astro:after-swap', applySeason);
+  })();
+</script>

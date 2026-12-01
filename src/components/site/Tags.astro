@@ -1,0 +1,24 @@
+---
+export interface Props {
+  items: string[];
+  variant?: 'soft' | 'outline';
+}
+const { items, variant = 'soft' } = Astro.props;
+---
+
+<ul class="flex flex-wrap gap-1.5">
+  {
+    items.map((item) => (
+      <li
+        class:list={[
+          'rounded-full px-2.5 py-0.5 text-xs font-medium',
+          variant === 'soft'
+            ? 'bg-primary/10 text-primary dark:bg-primary/20'
+            : 'border border-gray-300 dark:border-slate-600 text-muted',
+        ]}
+      >
+        {item}
+      </li>
+    ))
+  }
+</ul>

@@ -1,0 +1,26 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import PageHeader from '~/components/site/PageHeader.astro';
+import Video from '~/components/widgets/Video.astro';
+import { videos, musicIntro } from '~/data/music';
+
+const metadata = {
+  title: 'Music',
+  description: 'Music by Petar Gadzhev.',
+};
+---
+
+<Layout metadata={metadata}>
+  <PageHeader tagline="Music" title="Music" subtitle={musicIntro} />
+  {
+    videos.map((v) => (
+      <Video
+        title={v.title}
+        subtitle={v.description}
+        youtube={v.youtube}
+        videoTitle={v.title}
+        poster={`<img src="https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.02]" />`}
+      />
+    ))
+  }
+</Layout>

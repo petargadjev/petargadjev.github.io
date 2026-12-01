@@ -1,0 +1,73 @@
+---
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import Button from '~/components/ui/Button.astro';
+import { seasons, seasonHero, photoSrc, photos } from '~/data/photos';
+import { profile } from '~/data/profile';
+import portrait from '~/assets/images/petar.jpg';
+import { getPermalink } from '~/utils/permalinks';
+
+// Full-bleed hero with one photo per season. All four are in the markup,
+// but only the active season's <div> is displayed; the others are lazy and
+// hidden, so the browser never downloads them.
+---
+
+<section class="relative isolate overflow-hidden min-h-[80vh] flex items-end">
+  <div class="absolute inset-0 -z-10" aria-hidden="true">
+    {
+      seasons.map((s) => {
+        const file = seasonHero[s.id];
+        return (
+          <div data-season-only={s.id}>
+            <Image
+              src={photoSrc(file)}
+              alt={photos.find((p) => p.file === file)?.alt ?? ''}
+              widths={[640, 1024, 1600, 2400]}
+              sizes="100vw"
+              format="webp"
+              quality={75}
+              loading="lazy"
+              class="absolute inset-0 h-full w-full object-cover"
+            />
+          </div>
+        );
+      })
+    }
+    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20"></div>
+  </div>
+
+  <div class="relative mx-auto w-full max-w-7xl px-4 md:px-6 pb-14 md:pb-20 pt-24 text-white">
+    <div class="flex flex-col md:flex-row md:items-end gap-6 md:gap-10">
+      <Image
+        src={portrait}
+        alt={`Portrait of ${profile.name}`}
+        width={176}
+        height={176}
+        widths={[176, 352]}
+        sizes="176px"
+        format="webp"
+        loading="eager"
+        class="h-28 w-28 md:h-44 md:w-44 rounded-full object-cover object-top ring-4 ring-white/80 shadow-2xl"
+      />
+      <div class="max-w-3xl">
+        <p class="font-semibold uppercase tracking-widest text-white/80 text-sm">{profile.title}</p>
+        <h1 class="mt-2 text-5xl md:text-7xl font-bold tracking-tighter leading-none font-heading">{profile.name}</h1>
+        <p class="mt-4 text-lg md:text-2xl text-white/90 text-balance">{profile.focus}</p>
+        <p class="mt-3 flex items-center gap-1.5 text-white/75">
+          <Icon name="tabler:map-pin" class="h-5 w-5" />
+          {profile.location}
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <Button variant="primary" text="See my projects" href={getPermalink('/projects')} />
+          <Button
+            text="Download CV"
+            href={profile.cv}
+            target="_blank"
+            icon="tabler:download"
+            class="!text-white !border-white/70 hover:!bg-white/10"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
