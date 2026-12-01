@@ -1,21 +1,36 @@
-// Music page. Add more videos to this list; only the poster image loads with
+// Music page. Add more pieces to this list; only the poster image loads with
 // the page, the YouTube player (privacy-enhanced mode) starts on click.
 
 export interface MusicVideo {
   youtube: string;
   title: string;
+  role: string;
   description: string;
+  process?: { title: string; text: string }[];
 }
 
-export const musicIntro =
-  'Music is where I go when the architecture diagrams are done. Here are the pieces I have worked on.';
+export const musicIntro = 'Music I have composed, recorded and produced.';
 
 export const videos: MusicVideo[] = [
   {
     youtube: 'EXcdYwg9vRE',
     title: 'The Running Man',
-    // TODO(Petar): describe your part in this piece (composition, performance, sound design…).
+    role: 'Composer',
     description:
-      'A short film by Nikolay Nachev for “The Running Ones”, a Plakat Kombinat project that pairs poster art with the personal stories of people fleeing war, terror and political persecution.',
+      'Original music for a short animated film by Nikolay Nachev, made for “The Running Ones”, a Plakat Kombinat project that pairs poster art with the personal stories of people fleeing war, terror and political persecution.',
+    process: [
+      {
+        title: 'Theme and structure',
+        text: 'The work started on the storyboard, before any animation existed: the concept of the musical theme and the structure of the composition. Each part follows the storytelling and has its own feeling.',
+      },
+      {
+        title: 'Recording',
+        text: 'As the storyboard turned into live animation, I recorded material for each part of the composition.',
+      },
+      {
+        title: 'Fitting to picture and mastering',
+        text: 'Finally, I adjusted the recorded material and effects to the final animation, and mastered the track.',
+      },
+    ],
   },
 ];
