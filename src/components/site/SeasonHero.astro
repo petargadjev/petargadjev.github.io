@@ -17,13 +17,17 @@ import { getPermalink } from '~/utils/permalinks';
     {
       seasons.map((s) => {
         const file = seasonHero[s.id];
+        const src = photoSrc(file);
+        // Wide panoramas are cropped to fill the hero, so they need more pixels
+        // than the viewport width to stay sharp.
+        const isPanorama = src.width / src.height > 2.5;
         return (
           <div data-season-only={s.id}>
             <Image
-              src={photoSrc(file)}
+              src={src}
               alt={photos.find((p) => p.file === file)?.alt ?? ''}
-              widths={[640, 1024, 1600, 2400]}
-              sizes="100vw"
+              widths={[640, 1024, 1600, 2400, 3200, 4800].filter((w) => w <= src.width)}
+              sizes={isPanorama ? '(max-width: 767px) 300vw, 220vw' : '100vw'}
               format="webp"
               quality={75}
               loading="lazy"
