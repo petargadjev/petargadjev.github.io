@@ -77,7 +77,7 @@ Agents are equipped with an A2UI component catalog, so that their responses can 
 
 ### Tools
 
-Tooling is provided by three built-in MCP servers that agents use: CRUD for business data, a semantic layer for business KPI metrics, and an ontology layer for the business domain schema, the business domain KPI catalog, and business entity query, search and aggregation. All of the MCP servers work with data from the Platform itself, a SaaS product with a relational database and a GraphQL API, and they apply the same access rules as the Platform (see *Delegated Access vs. Data Copies* below).
+Tooling is provided by three built-in MCP servers that agents use: CRUD for business data, a semantic layer for business KPI metrics, and an ontology layer for the business domain schema, the business domain KPI catalog, and business entity query, search and aggregation. All of the MCP servers work with data from the Platform itself, a SaaS product with a relational database and a GraphQL API, and they apply the same access rules as the Platform (see _Delegated Access vs. Data Copies_ below).
 
 ## The architecture
 
