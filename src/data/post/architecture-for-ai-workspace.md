@@ -1,6 +1,6 @@
 ---
-title: 'Architecture for AI Workspace'
-excerpt: 'How I designed a multi-agent workspace where employees and AI agents automate mission-critical business workflows together: LangGraph and Deep Agents, MCP tools and GraphRAG over a Neo4j knowledge graph.'
+title: 'AI Workspace: an architecture where people and agents share one context'
+excerpt: 'How users and AI agents work in one shared context to run complex business workflows: a LangGraph orchestrator, Deep Agents personas and specialists, three MCP servers (CRUD, a Cube.dev semantic layer and a Neo4j ontology), and knowledge that agents learn and users govern.'
 publishDate: 2026-12-01T00:00:00Z
 # Set to false when the article is ready. Drafts are not built or listed.
 draft: true
@@ -8,68 +8,284 @@ category: Software architecture
 tags:
   - agentic ai
   - langgraph
+  - deep agents
   - mcp
-  - graphrag
+  - knowledge graph
+  - c4
   - architecture
 author: Petar Gadzhev
 ---
 
-> **Outline.** Each section below has prompts for what to write. Replace them with your text, then set `draft: false` in the front matter above.
+> ✍️ **Intro (new, 2–3 sentences).** Who you are in this story (the architect of the system), what kind of business it serves, and what the reader will get: the architecture, the trade-offs, and what you learned.
 
-## The problem
+## What is AI Workspace
 
-- What business workflows the AI Workspace automates in Predikt AI, and why they are mission-critical.
-- Why "a chatbot on top of the data" was not enough: people and agents need to work on the same tasks, with approvals.
-- Constraints: data isolation between customers, auditability, cost, latency.
+This is a collaboration tool where users and agents work together by sharing one context (domain knowledge, business data and rules, procedural runbooks, preferences and facts) to produce deliverables and trigger business flows. The workspace consists of a chat interface through which users can start an already pre-defined workflow or start an ad hoc conversation with an agent and other users. Pre-defined workflows are repeatable work that involves multiple steps like planning, decision making, information collection, verification, review and execution.
 
-## Architecture at a glance
+Agents help to automate as much as possible and reach out to users for input when they lack the knowledge on how to proceed or do not have enough information. Sometimes they ask users for approval or confirmation of their actions. A conversation can include multiple users, so that people with various roles and agents with various capabilities coordinate better to handle more complex workflows that span many business domains and require broad technical and operational expertise. The workspace sits on top of a system with multiple modules, a user interface, APIs and ACL rules. Users can open it from anywhere within the user interface, and it also adds the current module, business domain and business entity to its context.
+
+## Why an AI Workspace
+
+It is a way to automate complex workflows with the governance of users. Not every workflow needs such a tool, because some are deterministic and fairly simple. But the ones with high complexity and dynamic execution, due to often changing business requirements or landscape, are best suited to be handled by AI Workspace. As the agents learn from their interactions with users, it becomes much easier for users to adjust existing workflows or add new ones in order to quickly adapt to business needs. Learning here means memory, not training: the model stays the same, and what changes is the verified knowledge, playbooks and prompts the agents retrieve. The value that such automation brings is that operational teams become more effective and management teams quickly get better visibility into the performance of the business.
+
+## How it works
+
+Users ask agents to carry out complex tasks that usually require planning, data collection, decision making, execution and verification, and mostly produce deliverables like created or updated business data, reports or documents. A single conversation can include multiple users and several agents.
+
+### Agents
+
+Every request enters an orchestrator graph built with LangGraph that does: 1) classification of the request (complexity, subject-matter scoping), 2) routing to the most appropriate Persona Deep Agent, or 3) plan-execute mode involving multiple Persona Deep Agents. Each Persona Deep Agent is a subject-matter expert in a given domain of the business (Project Manager, Finance Manager, Sales Manager, Delivery Manager, Resourcing Manager), and it holds business domain knowledge and procedural knowledge. Persona Deep Agents have Specialist Subagents that are technical and operational experts. They do the work that Persona agents have planned.
 
 ```mermaid
-flowchart LR
-  U[Employees] <--> W[AI Workspace UI<br/>Next.js]
-  W <--> O[Orchestrator<br/>LangGraph + Deep Agents]
-  O --> A1[Specialist agents]
-  A1 <--> M[MCP servers]
-  M --> P[(Platform data<br/>Supabase / PostgreSQL)]
-  M --> X[External systems<br/>ClickUp, HubSpot, Jira...]
-  A1 <--> G[GraphRAG<br/>Neo4j knowledge graph]
-  O --> L[LangSmith<br/>tracing and evals]
+flowchart TB
+  in(["Task from agent queue<br/>(message + module/entity context)"])
+
+  subgraph H["Agent harness [Container]"]
+    cls["<b>Classifier</b><br/><i>[LangGraph node]</i><br/>Complexity, subject-matter scope"]
+    rt{"Route"}
+    pe["<b>Planner / plan-execute</b><br/><i>[LangGraph node]</i><br/>Splits work across personas"]
+    P["<b>Persona Deep Agents</b><br/><i>[Deep Agents]</i><br/>Project, Finance, Sales,<br/>Delivery, Resourcing Manager<br/>Domain + procedural knowledge"]
+    sa["<b>Specialist subagents</b><br/><i>[Deep Agents subagents]</i><br/>Preselected tools + skills"]
+    gates["<b>Gates</b><br/>Confidence, validation,<br/>tool approval → interrupt"]
+    mem["<b>Memory</b><br/>Short-term (checkpoints)<br/>Long-term (verified knowledge)"]
+    learn["<b>Learning</b><br/>Hot path: semantic<br/>Cold path: procedural, episodic"]
+    fw["<b>Knowledge gates</b><br/>Quorum, authority,<br/>semantic firewall"]
+  end
+
+  in --> cls --> rt
+  rt -- "single domain" --> P
+  rt -- "multi-domain" --> pe --> P
+  P -- "delegate tasks" --> sa
+  sa -- "MCP tool calls" --> tools[("MCP servers")]
+  P & sa --> gates
+  gates -. "interrupt: plan review, decision,<br/>missing input, approval" .-> usr(["Users"])
+  P & sa <--> mem
+  learn --> fw --> mem
+  P -. "conversation" .-> learn
+
+  classDef comp fill:#85bbf0,stroke:#5d82a8,color:#000
+  classDef ext fill:#999,stroke:#6b6b6b,color:#fff
+  class cls,pe,P,sa,gates,mem,learn,fw comp
+  class tools,usr,in ext
 ```
 
-- Walk through the request lifecycle, from a user's question to an approved action.
+The aim of the collaboration is for agents to execute complex workflows with minimal supervision from users, but with governance from users: they review the agents' planned work, revise the expected deliverables, provide input and approve critical actions.
 
-## Agents: LangGraph and Deep Agents
+### Rich responses
 
-- Why LangGraph for orchestration: explicit state, checkpoints, human-in-the-loop interrupts.
-- Where Deep Agents fit: planning, sub-agents, long-running tasks.
-- How agents are split by responsibility, and how they hand work to each other.
+Agents are equipped with an A2UI component catalog, so that their responses can be rendered with rich UI components and not only as markdown. A2UI is declarative: the agent describes which components to show, and the client renders them from its own trusted catalog, so the agent never sends executable code to the browser.
 
-## Tools through MCP
+### Tools
 
-- Why MCP as the boundary between agents and platform data or external systems.
-- How tool permissions follow the user's own permissions.
-- Lessons on tool design: granularity, descriptions, error messages agents can act on.
+Tooling is provided by three built-in MCP servers that agents use: CRUD for business data, a semantic layer for business KPI metrics, and an ontology layer for the business domain schema, the business domain KPI catalog, and business entity query, search and aggregation. All of the MCP servers work with data from the Platform itself, a SaaS product with a relational database and a GraphQL API, and they apply the same access rules as the Platform (see *Delegated Access vs. Data Copies* below).
 
-## Grounding with GraphRAG
+## The architecture
 
-- What goes into the Neo4j knowledge graph (accounts, projects, people, resources, finances) and how it stays in sync.
-- Graph traversal plus vector search (pgvector) versus plain vector RAG: where each wins.
-- Examples of business questions that need the graph.
+At the highest level, the AI Workspace is a new system next to the existing Platform. Users reach it from inside the Platform, and it reads and changes Platform data on their behalf.
 
-## People and agents working together
+```mermaid
+flowchart TB
+  user["<b>Business user</b><br/><i>[Person]</i><br/>Project, finance, sales, delivery<br/>and resourcing roles"]
+  ws["<b>AI Workspace</b><br/><i>[Software System]</i><br/>Shared conversations where users and<br/>agents plan, decide and execute workflows"]
+  platform["<b>Platform</b><br/><i>[Software System, existing SaaS]</i><br/>Business modules, data, ACL rules,<br/>GraphQL API and serverless workflows"]
+  llm["<b>LLM provider</b><br/><i>[External System]</i><br/>Foundation models"]
 
-- Approval flows: proposing versus executing actions.
-- How the workspace shows what an agent did and why.
+  user -- "Starts workflows, chats, reviews plans,<br/>gives input, approves actions" --> ws
+  user -- "Works in business modules<br/>and opens the Workspace from them" --> platform
+  ws -- "Reads and changes business data<br/>on behalf of the user (MCP over GraphQL / SQL)" --> platform
+  ws -- "Prompts and tool calls" --> llm
 
-## Testing and observability
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef external fill:#999,stroke:#6b6b6b,color:#fff
+  class user person
+  class ws system
+  class platform,llm external
+```
 
-- How I tested agent behaviour: evaluation datasets, LangSmith traces, regression checks.
-- Production signals worth tracking: cost per task, tool error rate, escalation rate.
+Inside, it splits into the Platform, an MCP layer and the AI Workspace itself.
 
-## What I would do differently
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TB
+  user["<b>Business user</b><br/><i>[Person]</i>"]
 
-- Decisions that paid off, and ones I would revisit.
+  subgraph PL["Platform [Software System]"]
+    pui["<b>Platform UI</b><br/><i>[Web app]</i><br/>Hosts the Workspace panel<br/>with module/entity context"]
+    papi["<b>Platform API</b><br/><i>[GraphQL]</i><br/>Business operations, ACL"]
+    pauth["<b>Auth</b><br/><i>[Container]</i><br/>Identity, ACL, multitenancy"]
+    pdb[("<b>Platform DB</b><br/><i>[Relational, RLS]</i><br/>Primary + read replicas,<br/>business data, vectors")]
+  end
+
+  subgraph MCP["MCP layer"]
+    crud["<b>CRUD MCP</b><br/><i>[MCP server]</i><br/>Thin wrapper around the API"]
+    sem["<b>Semantic MCP</b><br/><i>[MCP server, Cube.dev]</i><br/>Pre-aggregated KPI metrics"]
+    onto["<b>Ontology MCP</b><br/><i>[MCP server]</i><br/>Schema, KPI catalog,<br/>entity search/aggregation"]
+    neo[("<b>Knowledge graph</b><br/><i>[Neo4j]</i><br/>Entities, relationships,<br/>KPIs, embeddings")]
+  end
+
+  subgraph WS["AI Workspace [Software System]"]
+    wui["<b>Workspace UI</b><br/><i>[Chat panel]</i><br/>Renders markdown<br/>and A2UI components"]
+    wapi["<b>Workspace API</b><br/><i>[Container]</i><br/>Auth, messages, intent,<br/>routing, streaming, ingestion"]
+    q[["<b>Agent queue</b><br/><i>[Message broker]</i><br/>Agent tasks and events"]]
+    orch["<b>Task orchestration</b><br/><i>[Workers]</i><br/>Run the agent harness<br/>with delegated auth"]
+    harness["<b>Agent harness</b><br/><i>[LangGraph + Deep Agents]</i><br/>Orchestrator, personas,<br/>specialists, memory, learning"]
+    wdb[("<b>Workspace DB</b><br/><i>[Relational + vectors]</i><br/>Sessions, messages, feedback,<br/>prompts, attachment embeddings")]
+    vault[("<b>Vault</b><br/><i>[Secrets store]</i><br/>OAuth connections<br/>per user / org")]
+    store[("<b>Storage</b><br/><i>[Object store]</i><br/>User attachments")]
+  end
+
+  llm["<b>LLM provider</b><br/><i>[External System]</i>"]
+
+  user -- "chats, reviews,<br/>approves" --> wui
+  user -- "works in modules" --> pui
+  pui -. "embeds, passes<br/>module/entity context" .-> wui
+  wui -- "HTTPS + event stream" --> wapi
+  wapi --> wdb
+  wapi --> store
+  wapi -- "enqueue task / consume events" --> q
+  q --> orch
+  orch --> harness
+  orch -- "OAuth tokens" --> vault
+  harness -- "publish events" --> q
+  harness --> llm
+  harness -- "MCP tool calls" --> crud & sem & onto
+  crud --> papi
+  papi --> pdb
+  papi -. "verifies tokens" .-> pauth
+  sem -- "SQL, read replica" --> pdb
+  onto --> neo
+  pdb -. "seeding / sync" .-> neo
+
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef external fill:#999,stroke:#6b6b6b,color:#fff
+  class user person
+  class pui,papi,pauth,pdb,crud,sem,onto,neo external
+  class wui,wapi,q,orch,harness,wdb,vault,store container
+  class llm external
+```
+
+Layers of the architecture:
+
+**Platform (SaaS)**
+
+- Database: RLS, main and read replicas, all business data, vectors
+- Auth: ACL, multitenancy
+- API: GraphQL
+- Workflows: serverless pipelines
+- UI
+
+**MCP servers**
+
+- CRUD: a thin wrapper around the API
+- Semantic: Cube.dev reading the read replica
+- Ontology: Neo4j, seeded initially org by org and then entity by entity, using embeddings
+
+**AI Workspace**
+
+- Database: sessions, session shares, messages, notifications, feedback, pre-defined prompts, attachments and embeddings
+- Vault: OAuth connections for MCP servers, stored per user and org
+- Storage: attachments from users
+- API: authenticate, store messages, detect intent, route to the agent queue, respond back and stream events from the agent queue, parse and store documents, chunk documents, store chunks as embeddings
+- Task orchestration: run the agent graph with the user's delegated access, publish agent events
+- Harness: the LangGraph orchestrator node, Persona Deep Agents, Specialist Subagents and their system prompts, skills, short-term and long-term memory, a hot path for learning semantic knowledge (facts, constraints) and a cold path for learning procedural knowledge (playbooks, prompts) and episodic knowledge (experiences, edge cases)
+
+Here is how one request moves through it, including a plan review by the user:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant UI as Workspace UI
+  participant API as Workspace API
+  participant Q as Agent queue
+  participant H as Agent harness
+  participant M as MCP servers
+  U->>UI: Request (with module and entity context)
+  UI->>API: Send message
+  API->>API: Authenticate, store, detect intent
+  API->>Q: Enqueue agent task
+  Q->>H: Run graph with delegated auth
+  H->>H: Classify and route, persona plans
+  H-->>Q: Event: plan for review
+  Q-->>API: Stream events
+  API-->>UI: Plan (A2UI component)
+  U->>UI: Approve or revise plan
+  UI->>API: Resume with decision
+  API->>Q: Resume task
+  Q->>H: Continue from checkpoint
+  H->>M: Specialists call tools
+  M-->>H: Data / results
+  H-->>Q: Events: progress, approval request, deliverable
+  Q-->>API: Stream events
+  API-->>UI: Deliverable
+```
+
+> ✍️ **Check the diagram assumptions:** the message broker behind the agent queue, how events reach the UI (SSE or WebSocket), and how Neo4j is kept in sync after seeding.
+
+## Design trade-offs
+
+### Autonomy vs. Governance
+
+Long-horizon planning and subagent delegation, delivered by the Deep Agents library from LangChain (which runs on LangGraph), give the agents a high level of autonomy. Coupled with the capability to learn, the agents need users less over time.
+
+There are gates that check the correctness and validity of Specialist Subagents' deliverables. These gates might interrupt the agent and ask the user to decide how to proceed. Users also govern the agents through various other interrupts: plan review, decision making, missing data input and tool approval.
+
+Knowledge learned also goes through several stages of verification before it is propagated to other user roles, business entities or the whole organisation. There are quorum and authority gates as well as a semantic firewall.
+
+> ✍️ **Define each gate in one line** the first time it appears.
+
+### Data Access vs. Context Bloat
+
+Making business decisions and executing complex workflows require a deep understanding of business semantics and business KPIs.
+
+The ontology MCP server is based on Neo4j and stores the business semantics: entities, their properties, relationships and KPIs. For questions that hop across many relationships (account → projects → people → allocations → margin), graph traversal is simpler and faster than LLM-generated SQL with many joins, which is why we chose it over a Text-to-SQL translation layer. The cost is a second copy of the data to keep in sync.
+
+> ✍️ **Your original sentence** "For some unregulated industries this type of graph database is the best fit" was left out until we clarify what you meant.
+
+The semantic layer is based on Cube.dev and exposes pre-aggregated business KPI metrics, which makes discovery of critical business performance values fast and consistent, since every agent uses the same metric definitions.
+
+Giving each Specialist Subagent a preselected set of tools and skills keeps each context small: a specialist only sees the schemas of its own tools, skills load their instructions only when needed (progressive disclosure), and raw tool output stays in the subagent's context while only the result goes back to the persona.
+
+### Static Prompts vs. Continuous Learning
+
+Agents gather semantic, episodic and procedural knowledge during the conversation (hot path) and in post-conversation analysis (cold path). Knowledge artifacts have a lifecycle: "candidate" → "verified" or "quarantined". Hot-path candidates are only available during the conversation. Artifacts can become verified once they pass several gates and a firewall, and they apply either to a given business domain (user role, business entity) or to the whole organisation. Knowledge also expires. Once verified, knowledge is applied through two mechanisms: progressive disclosure and discovery tools.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Candidate: learned on hot path<br/>or cold path
+  Candidate --> Verified: passes quorum, authority<br/>gates and semantic firewall
+  Candidate --> Quarantined: fails a gate
+  Candidate --> [*]: conversation ends<br/>(hot-path only)
+  Verified --> Expired: expiration time reached
+  Quarantined --> [*]
+  Expired --> [*]
+  note right of Verified
+    Scoped to a role, a business
+    entity, or the whole organisation
+  end note
+```
+
+### Delegated Access vs. Data Copies
+
+The Platform enforces permissions in two places: the ACL rules of its GraphQL API and row-level security (RLS) in its database. The semantic and ontology layers read data outside the API, so they can't rely on it alone. Instead, all MCP servers authenticate the user and apply the same ACL rules that the Platform API and the database RLS implement: Cube.dev against the source database and the pre-aggregated metrics store, and Neo4j against its indexes and node properties.
+
+Agents run with the user's delegated access, not as a service account and not by impersonating the user: they act on the user's behalf and with the user's permissions, using the OAuth connections stored in the Vault. An agent therefore never sees or changes more than the user who asked it.
+
+> ✍️ **Optional:** how you protect against prompt injection hidden in business data or attachments.
+
+## A worked example
+
+> ✍️ **New section.** One real workflow traced end to end: which persona took it, which specialists ran, which gates fired, what the user approved, and the deliverable.
+
+## Lessons and what I would do differently
+
+> ✍️ **New section.** What failed first, which decisions paid off, and one or two numbers (workflows automated, share of tasks finished without escalation, cost or latency per task).
 
 ## Takeaways
 
-- Three to five points a reader can apply to their own agentic system.
+> ✍️ **New section.** Three to five points readers can apply to their own agentic system.
