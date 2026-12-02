@@ -137,6 +137,8 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Pre-bundle the diagram libraries so `npm run dev` doesn't re-optimize them mid-load.
+    optimizeDeps: { include: ['mermaid', '@mermaid-js/layout-elk'] },
     resolve: {
       alias: {
         '~': path.resolve(__dirname, './src'),

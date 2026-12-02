@@ -69,6 +69,15 @@ const { post, url } = Astro.props;
         </p>
       </div>
 
+      {
+        post.draft && (
+          <p class="max-w-3xl mx-auto px-4 sm:px-6 mb-2">
+            <span class="inline-block rounded-sm bg-accent/15 px-2 py-0.5 text-sm font-semibold text-accent">
+              Draft · only visible in development
+            </span>
+          </p>
+        )
+      }
       <h1
         class="px-4 sm:px-6 max-w-3xl mx-auto text-4xl md:text-5xl font-bold leading-tighter tracking-tighter font-heading"
       >

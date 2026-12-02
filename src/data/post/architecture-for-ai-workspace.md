@@ -64,7 +64,7 @@ flowchart TB
   learn --> fw --> mem
   P -. "conversation" .-> learn
   class cls,pe,P,sa,gates,mem,learn,fw component
-  class tools,usr,in external
+  class tools,usr,in existing
 ```
 
 The aim of the collaboration is for agents to execute complex workflows with minimal supervision from users, but with governance from users: they review the agents' planned work, revise the expected deliverables, provide input and approve critical actions.
@@ -79,23 +79,26 @@ Tooling is provided by three built-in MCP servers that agents use: CRUD for busi
 
 ## The architecture
 
-At the highest level, the AI Workspace is a new system next to the existing Platform. Users reach it from inside the Platform, and it reads and changes Platform data on their behalf.
+At the highest level, the AI Workspace is a new system next to the existing Platform. Users reach it from inside the Platform, and it reads and changes Platform data on their behalf. The models run on Google Vertex AI in the organization's own Google Cloud project, so prompts and business data are processed within the organization's cloud environment, in a chosen region, and are not used to train Google's models.
 
 ```mermaid
 flowchart TB
   accTitle: System context (C4 level 1)
   user["<b>Business user</b><br/><i>[Person]</i><br/>Project, finance, sales, delivery<br/>and resourcing roles"]
-  ws["<b>AI Workspace</b><br/><i>[Software System]</i><br/>Shared conversations where users and<br/>agents plan, decide and execute workflows"]
-  platform["<b>Platform</b><br/><i>[Software System, existing SaaS]</i><br/>Business modules, data, ACL rules,<br/>GraphQL API and serverless workflows"]
-  llm["<b>LLM provider</b><br/><i>[External System]</i><br/>Foundation models"]
+
+  subgraph ORG["Organization [Enterprise boundary]"]
+    ws["<b>AI Workspace</b><br/><i>[Software System]</i><br/>Shared conversations where users and<br/>agents plan, decide and execute workflows"]
+    platform["<b>Platform</b><br/><i>[Software System, existing SaaS]</i><br/>Business modules, data, ACL rules,<br/>GraphQL API and serverless workflows"]
+    llm["<b>Vertex AI</b><br/><i>[Software System, Google Cloud]</i><br/>Managed models in the<br/>organization's cloud project"]
+  end
 
   user -- "Starts workflows, chats, reviews plans,<br/>gives input, approves actions" --> ws
   user -- "Works in business modules<br/>and opens the Workspace from them" --> platform
-  ws -- "Reads and changes business data<br/>on behalf of the user (MCP over GraphQL / SQL)" --> platform
-  ws -- "Prompts and tool calls" --> llm
+  ws -- "Reads and changes business data<br/>with the user's delegated access (MCP)" --> platform
+  ws -- "Model calls" --> llm
   class user person
   class ws system
-  class platform,llm external
+  class platform,llm existing
 ```
 
 Inside, it splits into the Platform, an MCP layer and the AI Workspace itself.
@@ -127,14 +130,14 @@ flowchart TB
     wui["<b>Workspace UI</b><br/><i>[Chat panel]</i><br/>Renders markdown<br/>and A2UI components"]
     wapi["<b>Workspace API</b><br/><i>[Container]</i><br/>Auth, messages, intent,<br/>routing, streaming, ingestion"]
     q[["<b>Agent queue</b><br/><i>[Message broker]</i><br/>Agent tasks and events"]]
-    orch["<b>Task orchestration</b><br/><i>[Workers]</i><br/>Run the agent harness<br/>with delegated auth"]
+    orch["<b>Task orchestration</b><br/><i>[Workers]</i><br/>Run the agent harness<br/>with delegated access"]
     harness["<b>Agent harness</b><br/><i>[LangGraph + Deep Agents]</i><br/>Orchestrator, personas,<br/>specialists, memory, learning"]
     wdb[("<b>Workspace DB</b><br/><i>[Relational + vectors]</i><br/>Sessions, messages, feedback,<br/>prompts, attachment embeddings")]
     vault[("<b>Vault</b><br/><i>[Secrets store]</i><br/>OAuth connections<br/>per user / org")]
     store[("<b>Storage</b><br/><i>[Object store]</i><br/>User attachments")]
   end
 
-  llm["<b>LLM provider</b><br/><i>[External System]</i>"]
+  llm["<b>Vertex AI</b><br/><i>[Google Cloud, managed]</i><br/>Models in the organization's<br/>cloud project"]
 
   user -- "chats, reviews,<br/>approves" --> wui
   user -- "works in modules" --> pui
@@ -147,7 +150,7 @@ flowchart TB
   orch --> harness
   orch -- "OAuth tokens" --> vault
   harness -- "publish events" --> q
-  harness --> llm
+  harness -- "model calls" --> llm
   harness -- "MCP tool calls" --> crud & sem & onto
   crud --> papi
   papi --> pdb
@@ -156,9 +159,9 @@ flowchart TB
   onto --> neo
   pdb -. "seeding / sync" .-> neo
   class user person
-  class pui,papi,pauth,pdb external
+  class pui,papi,pauth,pdb existing
   class wui,wapi,q,orch,harness,wdb,vault,store,crud,sem,onto,neo container
-  class llm external
+  class llm existing
 ```
 
 Layers of the architecture:

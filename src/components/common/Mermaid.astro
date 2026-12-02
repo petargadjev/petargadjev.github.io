@@ -9,7 +9,7 @@
 // colours.
 //
 // C4 notation: diagrams draw C4 elements as flowchart nodes and mark them with
-// `class <id> person|system|container|component|external`. The colours for
+// `class <id> person|system|container|component|existing`. The colours for
 // those classes live in the styles below, not in the diagram source, so every
 // diagram follows the current theme.
 ---
@@ -197,7 +197,7 @@
   }
 
   /* C4 notation, following the site's theme colours. */
-  .mermaid-diagram .node:is(.person, .system, .container, .component, .external) :is(rect, path, polygon, circle) {
+  .mermaid-diagram .node:is(.person, .system, .container, .component, .existing) :is(rect, path, polygon, circle) {
     stroke-width: 1px !important;
   }
   .mermaid-diagram .node.person :is(rect, path, polygon, circle) {
@@ -212,11 +212,11 @@
     fill: color-mix(in srgb, var(--aw-color-primary) 22%, var(--aw-color-bg-page)) !important;
     stroke: var(--aw-color-primary) !important;
   }
-  .mermaid-diagram .node.external :is(rect, path, polygon, circle) {
+  .mermaid-diagram .node.existing :is(rect, path, polygon, circle) {
     fill: color-mix(in srgb, var(--aw-color-text-default) 42%, var(--aw-color-bg-page)) !important;
     stroke: color-mix(in srgb, var(--aw-color-text-default) 55%, var(--aw-color-bg-page)) !important;
   }
-  .mermaid-diagram .node:is(.person, .system, .container, .external) :is(.nodeLabel, .nodeLabel *, text) {
+  .mermaid-diagram .node:is(.person, .system, .container, .existing) :is(.nodeLabel, .nodeLabel *, text) {
     color: #fff !important;
     fill: #fff !important;
   }
@@ -248,7 +248,7 @@
     fill: color-mix(in srgb, var(--aw-color-primary) 55%, black) !important;
     stroke: var(--aw-color-primary) !important;
   }
-  .dark .mermaid-diagram .node.external :is(rect, path, polygon, circle) {
+  .dark .mermaid-diagram .node.existing :is(rect, path, polygon, circle) {
     fill: color-mix(in srgb, var(--aw-color-text-default) 28%, var(--aw-color-bg-page)) !important;
   }
 </style>
