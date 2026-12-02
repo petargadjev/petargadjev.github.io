@@ -123,6 +123,12 @@ export default defineConfig({
       remarkPlugins: [readingTimeRemarkPlugin],
       rehypePlugins: [responsiveTablesRehypePlugin],
     }),
+    syntaxHighlight: {
+      type: 'shiki',
+      // Mermaid blocks stay as plain <pre><code class="language-mermaid"> and are
+      // rendered to SVG in the browser by src/components/common/Mermaid.astro.
+      excludeLangs: ['mermaid'],
+    },
     shikiConfig: {
       // Code blocks follow the site theme; see the `.astro-code` rules in tailwind.css.
       themes: { light: 'github-light', dark: 'github-dark' },

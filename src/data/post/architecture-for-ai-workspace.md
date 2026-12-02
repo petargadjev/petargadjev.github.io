@@ -38,6 +38,7 @@ Every request enters an orchestrator graph built with LangGraph that does: 1) cl
 
 ```mermaid
 flowchart TB
+  accTitle: Agent harness components (C4 level 3)
   in(["Task from agent queue<br/>(message + module/entity context)"])
 
   subgraph H["Agent harness [Container]"]
@@ -46,7 +47,7 @@ flowchart TB
     pe["<b>Planner / plan-execute</b><br/><i>[LangGraph node]</i><br/>Splits work across personas"]
     P["<b>Persona Deep Agents</b><br/><i>[Deep Agents]</i><br/>Project, Finance, Sales,<br/>Delivery, Resourcing Manager<br/>Domain + procedural knowledge"]
     sa["<b>Specialist subagents</b><br/><i>[Deep Agents subagents]</i><br/>Preselected tools + skills"]
-    gates["<b>Gates</b><br/>Confidence, validation,<br/>tool approval → interrupt"]
+    gates["<b>Gates</b><br/>Validation, plan review,<br/>tool approval → interrupt"]
     mem["<b>Memory</b><br/>Short-term (checkpoints)<br/>Long-term (verified knowledge)"]
     learn["<b>Learning</b><br/>Hot path: semantic<br/>Cold path: procedural, episodic"]
     fw["<b>Knowledge gates</b><br/>Quorum, authority,<br/>semantic firewall"]
@@ -62,11 +63,8 @@ flowchart TB
   P & sa <--> mem
   learn --> fw --> mem
   P -. "conversation" .-> learn
-
-  classDef comp fill:#85bbf0,stroke:#5d82a8,color:#000
-  classDef ext fill:#999,stroke:#6b6b6b,color:#fff
-  class cls,pe,P,sa,gates,mem,learn,fw comp
-  class tools,usr,in ext
+  class cls,pe,P,sa,gates,mem,learn,fw component
+  class tools,usr,in external
 ```
 
 The aim of the collaboration is for agents to execute complex workflows with minimal supervision from users, but with governance from users: they review the agents' planned work, revise the expected deliverables, provide input and approve critical actions.
@@ -85,6 +83,7 @@ At the highest level, the AI Workspace is a new system next to the existing Plat
 
 ```mermaid
 flowchart TB
+  accTitle: System context (C4 level 1)
   user["<b>Business user</b><br/><i>[Person]</i><br/>Project, finance, sales, delivery<br/>and resourcing roles"]
   ws["<b>AI Workspace</b><br/><i>[Software System]</i><br/>Shared conversations where users and<br/>agents plan, decide and execute workflows"]
   platform["<b>Platform</b><br/><i>[Software System, existing SaaS]</i><br/>Business modules, data, ACL rules,<br/>GraphQL API and serverless workflows"]
@@ -94,10 +93,6 @@ flowchart TB
   user -- "Works in business modules<br/>and opens the Workspace from them" --> platform
   ws -- "Reads and changes business data<br/>on behalf of the user (MCP over GraphQL / SQL)" --> platform
   ws -- "Prompts and tool calls" --> llm
-
-  classDef person fill:#08427b,stroke:#052e56,color:#fff
-  classDef system fill:#1168bd,stroke:#0b4884,color:#fff
-  classDef external fill:#999,stroke:#6b6b6b,color:#fff
   class user person
   class ws system
   class platform,llm external
@@ -111,6 +106,7 @@ config:
   layout: elk
 ---
 flowchart TB
+  accTitle: Containers (C4 level 2)
   user["<b>Business user</b><br/><i>[Person]</i>"]
 
   subgraph PL["Platform [Software System]"]
@@ -159,13 +155,9 @@ flowchart TB
   sem -- "SQL, read replica" --> pdb
   onto --> neo
   pdb -. "seeding / sync" .-> neo
-
-  classDef person fill:#08427b,stroke:#052e56,color:#fff
-  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
-  classDef external fill:#999,stroke:#6b6b6b,color:#fff
   class user person
-  class pui,papi,pauth,pdb,crud,sem,onto,neo external
-  class wui,wapi,q,orch,harness,wdb,vault,store container
+  class pui,papi,pauth,pdb external
+  class wui,wapi,q,orch,harness,wdb,vault,store,crud,sem,onto,neo container
   class llm external
 ```
 
@@ -198,8 +190,9 @@ Here is how one request moves through it, including a plan review by the user:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Request flow
   autonumber
-  actor U as User
+  participant U as User
   participant UI as Workspace UI
   participant API as Workspace API
   participant Q as Agent queue
@@ -245,8 +238,6 @@ Making business decisions and executing complex workflows require a deep underst
 
 The ontology MCP server is based on Neo4j and stores the business semantics: entities, their properties, relationships and KPIs. For questions that hop across many relationships (account → projects → people → allocations → margin), graph traversal is simpler and faster than LLM-generated SQL with many joins, which is why we chose it over a Text-to-SQL translation layer. The cost is a second copy of the data to keep in sync.
 
-> ✍️ **Your original sentence** "For some unregulated industries this type of graph database is the best fit" was left out until we clarify what you meant.
-
 The semantic layer is based on Cube.dev and exposes pre-aggregated business KPI metrics, which makes discovery of critical business performance values fast and consistent, since every agent uses the same metric definitions.
 
 Giving each Specialist Subagent a preselected set of tools and skills keeps each context small: a specialist only sees the schemas of its own tools, skills load their instructions only when needed (progressive disclosure), and raw tool output stays in the subagent's context while only the result goes back to the persona.
@@ -257,6 +248,7 @@ Agents gather semantic, episodic and procedural knowledge during the conversatio
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Knowledge lifecycle
   [*] --> Candidate: learned on hot path<br/>or cold path
   Candidate --> Verified: passes quorum, authority<br/>gates and semantic firewall
   Candidate --> Quarantined: fails a gate
