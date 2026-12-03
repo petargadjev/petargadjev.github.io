@@ -9,7 +9,8 @@
 // colours.
 //
 // C4 notation: diagrams draw C4 elements as flowchart nodes and mark them with
-// `class <id> person|system|container|component|existing`. The colours for
+// `class <id> person|system|container|component|existing`, plus
+// `planned` (dashed accent border) for parts of a blueprint not yet built. The colours for
 // those classes live in the styles below, not in the diagram source, so every
 // diagram follows the current theme.
 ---
@@ -223,6 +224,12 @@
   .mermaid-diagram .node.component :is(.nodeLabel, .nodeLabel *, text) {
     color: var(--aw-color-text-heading) !important;
     fill: var(--aw-color-text-heading) !important;
+  }
+  /* Planned: part of the blueprint, not yet built in this form. */
+  html .mermaid-diagram .node.planned.planned :is(rect, path, polygon, circle) {
+    stroke: var(--aw-color-accent) !important;
+    stroke-width: 2px !important;
+    stroke-dasharray: 6 4;
   }
   /* C4 boundaries: dashed, lightly tinted. */
   .mermaid-diagram .cluster rect {
