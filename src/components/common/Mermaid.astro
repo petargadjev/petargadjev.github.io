@@ -1,0 +1,261 @@
+---
+// Renders ```mermaid code blocks in blog posts as SVG diagrams.
+//
+// Markdown leaves these blocks as <pre><code class="language-mermaid"> (see
+// `excludeLangs` in astro.config.ts). On pages that contain one, this script
+// loads Mermaid and the ELK layout engine on demand (they never load on other
+// pages), renders each block, and re-renders when the visitor switches the
+// light/dark mode or the seasonal theme, so diagrams always use the site's
+// colours.
+//
+// C4 notation: diagrams draw C4 elements as flowchart nodes and mark them with
+// `class <id> person|system|container|component|existing`, plus
+// `planned` (dashed accent border) for parts of a blueprint not yet built. The colours for
+// those classes live in the styles below, not in the diagram source, so every
+// diagram follows the current theme.
+---
+
+<script>
+  import type { MermaidConfig } from 'mermaid';
+
+  type Mermaid = typeof import('mermaid').default;
+
+  const SELECTOR = 'pre > code.language-mermaid';
+  const DIAGRAM_CLASS = 'mermaid-diagram';
+
+  let mermaidPromise: Promise<Mermaid> | undefined;
+  let renderCount = 0;
+  let observer: MutationObserver | undefined;
+
+  const loadMermaid = () =>
+    (mermaidPromise ??= (async () => {
+      const [{ default: mermaid }, { default: elkLayouts }] = await Promise.all([
+        import('mermaid'),
+        import('@mermaid-js/layout-elk'),
+      ]);
+      mermaid.registerLayoutLoaders(elkLayouts);
+      return mermaid;
+    })());
+
+  // Resolve a CSS custom property to a colour string Mermaid can parse.
+  const probeCanvas = document.createElement('canvas').getContext('2d');
+  function cssColor(variable: string, fallback: string): string {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${variable}, ${fallback})`;
+    probe.style.display = 'none';
+    document.body.append(probe);
+    const computed = getComputedStyle(probe).color || fallback;
+    probe.remove();
+    if (!probeCanvas) return computed;
+    probeCanvas.fillStyle = fallback;
+    probeCanvas.fillStyle = computed;
+    return probeCanvas.fillStyle;
+  }
+
+  function themeConfig(): MermaidConfig {
+    const dark = document.documentElement.classList.contains('dark');
+    const page = cssColor('--aw-color-bg-page', dark ? '#0a0c0e' : '#ffffff');
+    const soft = cssColor('--aw-color-bg-soft', dark ? '#14171b' : '#f6f8fa');
+    const text = cssColor('--aw-color-text-default', dark ? '#e2e8f0' : '#1c2026');
+    const heading = cssColor('--aw-color-text-heading', dark ? '#f7f8f8' : '#0f1216');
+    const muted = cssColor('--aw-color-text-muted', dark ? '#94a3b8' : '#6b7280');
+    const primary = cssColor('--aw-color-primary', '#0d7490');
+    const font = getComputedStyle(document.body).fontFamily;
+
+    return {
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: font,
+      flowchart: { htmlLabels: true, curve: 'basis', padding: 12, wrappingWidth: 240 },
+      sequence: { mirrorActors: false, showSequenceNumbers: true },
+      themeVariables: {
+        darkMode: dark,
+        fontFamily: font,
+        fontSize: '15px',
+        background: page,
+        mainBkg: soft,
+        primaryColor: soft,
+        primaryTextColor: text,
+        primaryBorderColor: muted,
+        secondaryColor: soft,
+        tertiaryColor: page,
+        textColor: text,
+        titleColor: heading,
+        lineColor: muted,
+        edgeLabelBackground: page,
+        clusterBkg: 'transparent',
+        clusterBorder: muted,
+        // Sequence diagrams
+        actorBkg: primary,
+        actorBorder: primary,
+        actorTextColor: '#ffffff',
+        actorLineColor: muted,
+        signalColor: text,
+        signalTextColor: text,
+        labelBoxBkgColor: soft,
+        labelBoxBorderColor: muted,
+        labelTextColor: text,
+        loopTextColor: text,
+        noteBkgColor: soft,
+        noteBorderColor: muted,
+        noteTextColor: text,
+        activationBkgColor: soft,
+        activationBorderColor: muted,
+        sequenceNumberColor: page,
+        // State diagrams
+        stateBkg: soft,
+        stateLabelColor: text,
+        compositeBackground: page,
+        altBackground: soft,
+      },
+    };
+  }
+
+  // Turn each code block into a diagram container once, keeping the source.
+  function collectDiagrams(): HTMLElement[] {
+    document.querySelectorAll<HTMLElement>(SELECTOR).forEach((code) => {
+      const pre = code.parentElement;
+      if (!pre) return;
+      const figure = document.createElement('div');
+      figure.className = `${DIAGRAM_CLASS} not-prose`;
+      figure.dataset.source = code.textContent ?? '';
+      figure.append(pre.cloneNode(true));
+      pre.replaceWith(figure);
+    });
+    return Array.from(document.querySelectorAll<HTMLElement>(`.${DIAGRAM_CLASS}[data-source]`));
+  }
+
+  async function renderDiagrams() {
+    const diagrams = collectDiagrams();
+    if (diagrams.length === 0) return;
+
+    const mermaid = await loadMermaid();
+    mermaid.initialize(themeConfig());
+
+    for (const figure of diagrams) {
+      const source = figure.dataset.source ?? '';
+      try {
+        const { svg, bindFunctions } = await mermaid.render(`mermaid-${++renderCount}`, source);
+        figure.innerHTML = svg;
+        const element = figure.querySelector('svg');
+        if (element) {
+          // Keep large diagrams readable on phones: scroll sideways instead of shrinking text.
+          const natural = element.viewBox.baseVal?.width || element.getBoundingClientRect().width;
+          element.style.minWidth = `${Math.min(560, Math.round(natural))}px`;
+          element.setAttribute('role', 'img');
+        }
+        bindFunctions?.(figure);
+        figure.dataset.rendered = 'true';
+      } catch (error) {
+        console.error('Mermaid diagram failed to render', error);
+        const pre = document.createElement('pre');
+        pre.textContent = source;
+        figure.replaceChildren(pre);
+      }
+    }
+
+    watchTheme();
+  }
+
+  // Re-render when the colour mode or season changes.
+  function watchTheme() {
+    if (observer) return;
+    let timer: number | undefined;
+    observer = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (document.querySelector(`.${DIAGRAM_CLASS}`)) renderDiagrams();
+      }, 50);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-season'] });
+  }
+
+  document.addEventListener('astro:page-load', renderDiagrams);
+</script>
+
+<style is:global>
+  .mermaid-diagram {
+    margin: 2rem 0;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid-diagram svg {
+    height: auto;
+    margin: 0 auto;
+  }
+  /* Flat look: no drop shadows. */
+  .mermaid-diagram svg * {
+    filter: none !important;
+  }
+  /* Source shown until the diagram renders (and if JavaScript is off). */
+  .mermaid-diagram pre {
+    text-align: left;
+    font-size: 0.8rem;
+    max-height: 16rem;
+    overflow: auto;
+    opacity: 0.6;
+  }
+
+  /* C4 notation, following the site's theme colours. */
+  .mermaid-diagram .node:is(.person, .system, .container, .component, .existing) :is(rect, path, polygon, circle) {
+    stroke-width: 1px !important;
+  }
+  .mermaid-diagram .node.person :is(rect, path, polygon, circle) {
+    fill: color-mix(in srgb, var(--aw-color-secondary) 80%, black) !important;
+    stroke: color-mix(in srgb, var(--aw-color-secondary) 60%, black) !important;
+  }
+  .mermaid-diagram .node:is(.system, .container) :is(rect, path, polygon, circle) {
+    fill: var(--aw-color-primary) !important;
+    stroke: color-mix(in srgb, var(--aw-color-primary) 70%, black) !important;
+  }
+  .mermaid-diagram .node.component :is(rect, path, polygon, circle) {
+    fill: color-mix(in srgb, var(--aw-color-primary) 22%, var(--aw-color-bg-page)) !important;
+    stroke: var(--aw-color-primary) !important;
+  }
+  .mermaid-diagram .node.existing :is(rect, path, polygon, circle) {
+    fill: color-mix(in srgb, var(--aw-color-text-default) 42%, var(--aw-color-bg-page)) !important;
+    stroke: color-mix(in srgb, var(--aw-color-text-default) 55%, var(--aw-color-bg-page)) !important;
+  }
+  .mermaid-diagram .node:is(.person, .system, .container, .existing) :is(.nodeLabel, .nodeLabel *, text) {
+    color: #fff !important;
+    fill: #fff !important;
+  }
+  .mermaid-diagram .node.component :is(.nodeLabel, .nodeLabel *, text) {
+    color: var(--aw-color-text-heading) !important;
+    fill: var(--aw-color-text-heading) !important;
+  }
+  /* Planned: part of the blueprint, not yet built in this form. */
+  html .mermaid-diagram .node.planned.planned :is(rect, path, polygon, circle) {
+    stroke: var(--aw-color-accent) !important;
+    stroke-width: 2px !important;
+    stroke-dasharray: 6 4;
+  }
+  /* C4 boundaries: dashed, lightly tinted. */
+  .mermaid-diagram .cluster rect {
+    fill: color-mix(in srgb, var(--aw-color-primary) 5%, transparent) !important;
+    stroke: var(--aw-color-text-muted) !important;
+    stroke-dasharray: 6 4;
+    rx: 6px;
+  }
+  .mermaid-diagram .cluster :is(.nodeLabel, .cluster-label, text) {
+    color: var(--aw-color-text-muted) !important;
+    fill: var(--aw-color-text-muted) !important;
+  }
+
+  .dark .mermaid-diagram rect.actor {
+    fill: color-mix(in srgb, var(--aw-color-primary) 55%, black) !important;
+  }
+  /* Dark mode: deepen fills so white labels keep their contrast. */
+  .dark .mermaid-diagram .node.person :is(rect, path, polygon, circle) {
+    fill: color-mix(in srgb, var(--aw-color-secondary) 35%, black) !important;
+    stroke: color-mix(in srgb, var(--aw-color-secondary) 60%, black) !important;
+  }
+  .dark .mermaid-diagram .node:is(.system, .container) :is(rect, path, polygon, circle) {
+    fill: color-mix(in srgb, var(--aw-color-primary) 55%, black) !important;
+    stroke: var(--aw-color-primary) !important;
+  }
+  .dark .mermaid-diagram .node.existing :is(rect, path, polygon, circle) {
+    fill: color-mix(in srgb, var(--aw-color-text-default) 28%, var(--aw-color-bg-page)) !important;
+  }
+</style>
